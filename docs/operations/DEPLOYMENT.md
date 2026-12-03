@@ -1,4 +1,4 @@
-# Deployment, integrations and operations — SEO-Snap
+# Deployment, integrations and operations — SEO Snap
 
 Status: **proposed runbook, not a record of an existing deployment**. No source repository, host, Google Places key, database, PDF storage or production URL exists yet. Runtime: one Next.js full-stack application with one Google Places integration, a bounded worker and PostgreSQL. Exact commands and variable names below are proposed and must be pinned to the implementation at M1.
 
