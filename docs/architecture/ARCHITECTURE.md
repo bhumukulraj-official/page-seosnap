@@ -1,39 +1,50 @@
 # Architecture — SEO Snap
 
-Status: approved minimal design. No source code, migrations or runtime behavior is claimed to exist.
+Status: proposed minimal design for the ₹27,000 bounded pilot. No source code, migrations or runtime behavior is claimed to exist. Decision records are in `adr/`.
 
 ## Deployment shape and modules
-**Next.js full-stack application with server-side domain modules.** Prefer one deployable business backend to keep the ₹27,000 envelope realistic. The list originally suggests: `Next.js, Google Places API, Puppeteer, PDFKit`. Select maintained supported versions during implementation; do not freeze Next.js 14 or particular AI model names merely because the idea list mentions them.
 
-Modules: identity/configuration → business, audit, report → provider adapters → audit/error handling. UI requests pass through server-side validation and domain permissions before database writes or provider calls. For a worker-only tool, configuration uses an operator-only file/environment, not unnecessary registration screens.
+**One Next.js full-stack application with one Google Places integration and a bounded worker.** Modules: operator identity/business authorization → Places field fetch/evidence snapshot → versioned checklist/weights → deterministic score/missing-data labels → review → PDF report → audit. Every mutation passes server-side validation and operator-scope authorization. No scraping, profile-edit, review-manipulation or ranking module exists.
 
-Data flow: authorized input → validation/limits → persist minimal record → apply domain logic → human review where required → authorized external action/export → persisted outcome. Slow external operations use a bounded job table/worker where necessary. Start with cron or Postgres-backed job records; add Redis/BullMQ only if workflow concurrency/retry demands justify the extra service (the workflow-builder idea may warrant it after measurement).
+Data flow: authorized business identifier → approved Places field mask → evidence snapshot/missing fields → checklist/weight version → score → review → PDF. Places calls and PDF rendering are bounded/retryable; scoring is deterministic and idempotent by evidence + checklist version. Provider failure leaves visible state and no score.
 
-## Conceptual data model
-- `Business(placeId,name)`
-- `Audit(businessId,checklistVersion,at)`
-- `Finding(auditId,ruleId,result,evidence)`
-- Add stable IDs, created/updated timestamps and owner/business scope to persisted entities; keep personal fields only when required.
-- Job/Event when asynchronous: id, sourceEventId (unique per provider), entityId, state, attempts, nextAttemptAt and sanitized lastError. Replaying the same event must not duplicate an external effect.
-- AuditEntry: actor, action, resource, timestamp, outcome; redact tokens and sensitive bodies.
+## Conceptual data model and access
 
-Storage proposal: **PostgreSQL for business records and job/event state**. Objects are private by default and referenced by key; downloads require authorized expiring links. DB foreign keys and indexes are to be implemented after entity/volume approval, not presumed present. Enforce relationship ownership and unique provider IDs. Store financial values as integer paise with currency; choose exact decimal arithmetic for rates/quantities, and define rounding before invoice/royalty/calorie-independent calculations.
+- `Business(id,businessId,identifier,placeId,inputSource,authorization,status)` — Operator read/write/authorize; Worker read.
+- `EvidenceSnapshot(id,businessIdRef,placeId,fieldMask,fields,missingFields,source,fetchedAt,version)` — Operator read; Worker create. Unique business + fetch version.
+- `Checklist(id,businessId,version,status,approvedBy)` and `ChecklistItem(id,checklistId,field,weight,missingRule)` — Operator read/write/approve; Worker read.
+- `Score(id,evidenceSnapshotId,checklistVersion,total,results,missingLabels,createdAt)` — Operator read/review; Worker create. Unique evidence + checklist version.
+- `Report(id,scoreId,reportNumber,templateVersion,status,fileKey,createdBy,createdAt)` — Operator read/create; Worker render. Unique report ID/number.
+- `AuditEntry(actor,action,resource,timestamp,outcome)` — Operator read; service append. Redact API key/business evidence.
+
+All entities carry stable IDs, business scope and created/updated timestamps. Evidence/score/report retain source and checklist versions. Exact constraints/retention are implemented after SS-01 to SS-05 close.
 
 ## State flow and invariants
-`requested → data_collected → scored → reviewed → exported`
 
-Reject actions that do not apply to the current state; use a version/transaction guard on competing mutations. A failed provider action preserves retryable state and visible failure evidence. Finished/approved financial or contractual outputs are versioned rather than silently overwritten. No public publication or irreversible write is triggered merely by displaying a preview.
+`input_ready → evidence_fetched → scored → reviewed → exported`
+
+- Valid identifier/authorization creates `input_ready`; invalid/ambiguous input creates no report.
+- Successful Places fetch: `input_ready → evidence_fetched`; provider failure leaves `input_ready` with retryable evidence state.
+- Successful score: `evidence_fetched → scored`; checklist/weight edits create a new version and require re-score.
+- Operator review: `scored → reviewed`; successful export: `reviewed → exported`; failed export leaves `reviewed` and a retryable export.
+- Re-fetching the same business/field mask creates a new evidence snapshot and requires re-score; prior reports retain their evidence/checklist versions.
+- Re-running the same evidence + checklist version is idempotent and does not duplicate scores/reports.
+
+Reject invalid transitions and stale versions. A failed provider/PDF action preserves retryable state and visible evidence.
 
 ## Security and privacy model
-- Default single-business scope. Every resource query checks ownership/membership; role checking alone is insufficient. Explicitly public pages expose only publishable fields.
-- Operator authentication: use one maintained auth mechanism with secure sessions/CSRF protection as applicable. If worker-only, restrict OS/service account and configuration access instead. No phone OTP requirement without a real user need.
-- Store secrets on the server/environment; encrypt long-lived provider tokens and rotate on handover. HTTPS; never ship a service key to browser JavaScript.
-- Validate file type/size and identifiers; sanitize rendered rich text; parameterize DB access; rate-limit public entry points; avoid private-network URL fetching and revalidate redirects/DNS for any URL ingestion.
-- Validate provider webhook signature over the required raw payload; reject stale/replayed events when supported; persist before acknowledging when reliable processing requires it.
-- Use test data before production. Agree retention/deletion, access logs, backup retention and third-party processing consent with the client. Do not put original client screenshots/data in public portfolios.
+
+- Single-operator scope. Every business, evidence, score and report query checks operator ownership; anonymous access is denied.
+- Use one maintained operator auth mechanism with secure sessions. Worker may fetch/score/render but cannot change checklist weights or business inputs.
+- Store the Places key server-side with API/referrer/IP restrictions where supported and enforce field masks/quota/timeouts. Validate responses and parameterize database access.
+- Record audit for business authorization, evidence fetch, checklist changes, scoring, export and denied attempts. Keep API keys and evidence out of logs/public URLs.
+- Use test keys/authorized businesses until production approval. Agree evidence retention/backup and API billing before live lookups.
 
 ## Product-specific safety / design decisions
-- Google Places does not expose every Business Profile metric.
-- Do not infer inaccessible data or promise ranking gains.
 
-These are proposed guardrails, not signed ADRs. Full OpenAPI, database DDL, exhaustive state diagrams and vendor-specific code contracts are intentionally deferred until approved scope/provider access.
+- Only approved available Places fields are requested/stored; missing fields are labelled, not guessed.
+- Score is deterministic and checklist/weight-versioned; no ranking guarantee is made.
+- No scraping, automated profile edits, review manipulation or unsupported fields.
+- PDF reports show evidence source/timestamp, missing data and limitations.
+
+These decisions are recorded with Status, Context, Decision and Consequences in `adr/`.

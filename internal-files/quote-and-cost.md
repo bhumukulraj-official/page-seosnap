@@ -28,8 +28,12 @@ Quote line items on the studio API use rupees.
 Full local ranking crawler, citation cleanup, agency managed SEO, private profile metrics. Also excluded: native mobile apps, enterprise multi-tenancy unless explicitly scoped, data migration, 24/7 support, custom hardware, penetration-test certification and full legal/tax compliance certification.
 
 ## Still open before a quote is sent
-- Tax inclusive or exclusive
-- Revisions included
-- Whether a contract signature is required
-- Quote valid-until date
-- Warranty, support, cancellation and IP terms
+
+| Item | Owner | Status | Due gate / build impact |
+|---|---|---|---|
+| SS-01 business identifier/Place ID/authorization/duplicates | Client agency operator | Open — blocker | M1; blocks intake |
+| SS-02 Places API key/quota/field mask/billing/access | Client agency operator + provider | Open — blocker | M1; blocks evidence |
+| SS-03 checklist version/weights/missing-data labels/scoring | Client agency operator | Open — blocker | M1; blocks score |
+| SS-04 PDF template/evidence/source fields/limitations/retention | Client agency operator | Open — blocker | M2; blocks report |
+| SS-05 business fixtures, acceptance signatory and API usage budget | Client owner | Open — blocker | M2/M3; blocks acceptance |
+| SS-06 tax inclusive/exclusive, revisions, contract signature, quote validity, warranty, support, cancellation and IP | Studio lead + Client owner | Open — commercial gate | Blocks quote/contract |

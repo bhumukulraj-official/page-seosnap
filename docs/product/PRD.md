@@ -1,37 +1,47 @@
 # Product requirements — SEO Snap
 
-Status: approved for build. Budget envelope: ₹27,000.
+Status: proposed for client confirmation. Budget envelope: ₹27,000. BRD, per-feature behavior and open decisions: `PILOT_SPEC.md`.
 
-## Business problem
-Local shops pay agency ₹5000 for audit. The original business claims are supplied assumptions, not independently validated market statistics.
+## Business need and payer
+
+Agencies manually inspect Google Business Profiles and assemble local-SEO evidence into reports. The buyer is one agency operator; the buyer pays the studio **₹27,000** and pays Google Places, hosting and API usage directly. Today the operator searches for a business, copies available profile fields into a checklist and writes a PDF manually. The job is to accept a business identifier/authorized inputs, fetch available Places fields, compute a deterministic score and export an evidence/missing-data PDF. The buyer can show a repeatable profile checklist and exactly which fields were unavailable.
 
 ## Users and intended result
-- **Business owner/operator:** Local SEO Agency; approves settings, outputs and exceptions.
-- **End user/data subject:** the customer, member, applicant, signer or other affected person where the workflow requires one. Exact permissions and consent are confirmed at kickoff; no public signup by default.
+
+- **Agency operator:** the only human role. Enters/authorizes the business identifier, configures the checklist, runs the report, reviews evidence and exports PDF.
+- **Worker/service:** calls Places within quota, stores available fields and computes score/missing-data labels/PDF; cannot change weights or invent values.
+- **Anonymous/public:** no access. See `PILOT_SPEC.md` for the permission matrix.
 
 ## Pilot functional requirements
-1. **F1:** Accept one business identifier and authorized inputs.
-2. **F2:** Fetch available Places/profile fields.
-3. **F3:** Score against a published deterministic checklist.
-4. **F4:** Export PDF findings with evidence and missing-data labels.
+
+1. **F1:** Accept a business identifier/Place ID and authorization record.
+2. **F2:** Fetch only approved, available Google Places fields with key/quota/field-mask controls and evidence/missing-field snapshots.
+3. **F3:** Compute a deterministic score using a versioned checklist/weights and explicit missing-data labels.
+4. **F4:** Export an evidence/missing-data PDF with source/timestamp, score/version and limitations.
 
 ## Main user journey
-The operator configures the approved inputs and provider sandbox → submits one eligible case → reviews the primary result → approves any external action → confirms the result/history. Human fallback remains available if an integration or model fails.
 
-Domain lifecycle proposal: `requested → data_collected → scored → reviewed → exported`.
+The operator enters/authorizes a business and configures the checklist. The worker fetches approved Places fields and records missing data. The app computes the score, the operator reviews evidence and exports the PDF. Provider failure remains visible and no score is produced. No ranking guarantee or profile edit occurs.
+
+Domain lifecycle proposal: `input_ready → evidence_fetched → scored → reviewed → exported`.
 
 ## Acceptance and success evidence
-- Demonstrate F1–F4 using client-approved synthetic fixtures and retain sanitized evidence in the handover checklist.
-- Validate one normal case, one invalid input, one permission failure and one provider failure before go-live. See TESTING_STRATEGY.md for feature-specific checks.
-- No unsupported claims of accuracy, legal/tax compliance, saved costs, revenue uplift or production performance. Agree numeric targets using a real representative pilot dataset before acceptance.
-- For asynchronous actions, show queued/failed/retry state rather than an incorrect success message. No silent data loss or duplicate external action on a retried input.
+
+- Demonstrate F1–F4 using the pass/fail cases in `../engineering/TESTING_STRATEGY.md`; retain sanitized evidence in the handover checklist.
+- Prove Places key/quota/field restrictions, provider failure, missing-data labels, hand-calculated scores and idempotent evidence/report versions.
+- Prove worker/anonymous cannot change weights/access another operator's reports and no scraping or unsupported field occurs.
+- No ranking guarantee, review manipulation, automated profile edits or unsupported Places fields. Agree numeric targets using representative authorized businesses before acceptance.
 
 ## Dependencies and launch constraints
-- Google Places does not expose every Business Profile metric.
-- Do not infer inaccessible data or promise ranking gains.
+
+- The client supplies Places key/quota/fields, checklist version/weights, missing-data labels, PDF template and evidence retention (`PILOT_SPEC.md` §3).
+- One agency operator, one business per report, one Places integration, one checklist/weight version and one production environment.
+- No ranking guarantee, review manipulation, automated profile edits or unsupported Places fields.
 
 ## Non-functional baseline
-Use HTTPS, server-side secrets, least-privileged operator access, input limits and audit trails for important writes. UI must expose empty/loading/error states, keyboard-accessible controls and mobile-readable primary screens where a web UI is included. Baseline workload is one business and the explicit limits above, not an unlimited multi-tenant SaaS. Availability, response-time and recovery SLAs are not sold at this price.
+
+Use HTTPS, server-side restricted API keys, least-privileged operator access, quota/timeouts, input limits and audit trails for important writes. UI must expose empty/loading/error states, keyboard-accessible controls and mobile-readable evidence/report screens. Baseline workload is one operator/report, not a local-SEO platform. Availability, response-time and recovery SLAs are not sold at this price.
 
 ## Decisions required before build
-Confirm actual client, user roles, permission matrix, sample inputs, provider eligibility, allowed data processing region, consent/retention policy, expected volume and acceptance signatory. Confirm whether original claims deferred by SCOPE.md need a separately priced phase.
+
+See `PILOT_SPEC.md` §3. SS-01 through SS-05 are unresolved build/acceptance blockers; SS-06 is a commercial gate.

@@ -1,32 +1,36 @@
 # Testing and acceptance — SEO Snap
 
-Proposed plan; **no tests have been executed and no acceptance passed**.
+Status: **cases defined; execution not yet recorded**. Use approved Places test access, synthetic/authorized businesses and checklist fixtures. Every case needs fixture, environment, provider mode, result, timestamp, reviewer and sanitized evidence.
 
-## Feature traceability
-| Test / requirement | Scenario | Expected evidence |
-|---|---|---|
-| AT-01 / F1 | Accept one business identifier and authorized inputs | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-02 / F2 | Fetch available Places/profile fields | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-03 / F3 | Score against a published deterministic checklist | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-04 / F4 | Export PDF findings with evidence and missing-data labels | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
+## Feature acceptance cases
 
-## Domain-specific review
-- Verify the exact sequence `requested → data_collected → scored → reviewed → exported` on approved fixtures, including a rejected/failed branch; record actual transition guards in implementation tests.
-- Validate the entity relationships in ARCHITECTURE.md: deleting or editing one business cannot corrupt related audit records; archived records follow the agreed retention policy.
-- Review each product-specific constraint below with a named business owner, not only a developer:
-- Google Places does not expose every Business Profile metric.
-- Do not infer inaccessible data or promise ranking gains.
+| ID | Feature | Pass case | Fail case |
+|---|---|---|---|
+| SS-F1-P / SS-F1-F | Business input | **Pass:** the operator saves a valid authorized identifier and sees the input source/authorization record. | **Fail:** invalid/ambiguous identifier leaves no report; worker/anonymous cannot create/authorize or read another operator's business. |
+| SS-F2-P / SS-F2-F | Places evidence | **Pass:** the approved field mask returns available fields and stores source/timestamp plus a missing-field list. | **Fail:** denied key, quota, not-found, timeout or malformed response leaves retryable evidence state and no score; no scraping/unsupported field occurs; worker cannot change weights; cross-operator evidence is denied. |
+| SS-F3-P / SS-F3-F | Deterministic score | **Pass:** the score and per-check results match the approved checklist/weights and missing-data rule. | **Fail:** invalid weights/checklist or missing evidence leaves the report unscored; missing fields are not guessed or presented as negative facts unless approved; worker cannot edit weights; cross-operator scores are denied. |
+| SS-F4-P / SS-F4-F | Evidence PDF | **Pass:** the PDF contains business/identifier, score/version, evidence/source/timestamp, missing data and limitations. | **Fail:** no scored report is a true empty state; PDF failure is retryable and leaves evidence/score unchanged; anonymous/cross-operator export is denied; re-export does not duplicate the report. |
 
-## Automated checks before release
-- Unit: validation boundaries, state guards, deterministic totals/rules and timezone-sensitive dates. Financial units must survive save/read/export without a 100x error.
-- Integration: DB constraints, provider sandbox request/response mapping, denied OAuth scope, timeout/rate limit and expired credentials. No mock-only “production ready” claim.
-- Retry/concurrency: resend one input/event twice, crash after persistence and retry, then prove no duplicate irreversible action. Test concurrent requests to a scarce slot/stock/ticket when applicable.
-- Access control: anonymous user denied on private routes; user A cannot read/update user B objects; operator access cannot disclose secrets. Worker-only configuration permissions tested instead of irrelevant signup tests.
-- Abuse: oversize/malformed upload, injected HTML/script, prompt injection for AI paths, invalid webhook signature and unsafe URLs where those surfaces exist.
-- End-to-end: approved fixture through F1–F4 to final visible artifact/history; UI loading/empty/error/retry states and keyboard/mobile checks where UI exists.
+## Evidence, scoring and version checks
 
-## Operational acceptance
-Deploy staging, run smoke test, restore backup into isolated storage/database and verify one representative record/artifact. Validate error notifications without posting private data. Record tested provider sandbox versus production clearly, with consent for any production test transaction.
+- Verify every transition in `PILOT_SPEC.md` §"State and action rules", including provider failure, re-fetch and failed export.
+- Hand-calculate at least one score with present and missing fields; verify weights, labels and total.
+- Re-fetch the same business/field mask and confirm a new evidence snapshot requires re-score; prior reports retain their versions.
+- Re-run the same evidence + checklist version and confirm no duplicate scores/reports.
+
+## Security and operational checks
+
+- Anonymous/cross-operator users cannot read business inputs, evidence, scores or reports; worker cannot change checklist/weights.
+- Places key and business/evidence data are absent from logs/public URLs; quota and retention are verified.
+- Staging smoke, backup restore and one representative business/evidence/score/PDF verification are recorded before M3.
 
 ## Release gate / evidence register
-No unresolved critical/high security or data-loss defects; business owner approves F1–F4 and exclusions. Record test ID, fixture, environment, result, timestamp, sanitized screenshot/log and reviewer in the actual handover. All current results are **NOT RUN**. Numeric load/accuracy targets require agreed representative samples; no benchmark is invented here.
+
+No unresolved critical/high security, cross-operator access, scoring-integrity, quota or data-loss defect is accepted. The agency operator approves F1–F4, Places fields/quota/checklist/PDF rules and exclusions. All current results are **NOT RUN**.
+
+| Evidence item | Required record |
+|---|---|
+| Test execution | Test ID, fixture ID, environment, provider mode, result, timestamp and reviewer |
+| Evidence/score evidence | Place/field mask, source/timestamp, missing fields and expected vs actual score |
+| PDF evidence | Report ID/version, template, evidence/limitations and retry result |
+| Handover | Accepted limitations, retention owner and client signatory |
