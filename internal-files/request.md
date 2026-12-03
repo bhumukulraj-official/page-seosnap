@@ -23,8 +23,8 @@ Enter GMB link -> instant audit score + fix checklist PDF.
 - **F4:** Export PDF findings with evidence and missing-data labels.
 
 ## Budget the request would carry
-- Proposed: ₹9,000
-- Same amount in paise for `POST /requests`: 900000
+- Proposed: ₹27,000
+- Same amount in paise for `POST /requests`: 2700000
 - Currency: INR
 - Flexible: no, until a client negotiates
 - Deadline: not set

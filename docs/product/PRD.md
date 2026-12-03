@@ -1,6 +1,6 @@
 # Product requirements — SEO Snap
 
-Status: approved for build. Budget envelope: ₹9,000.
+Status: approved for build. Budget envelope: ₹27,000.
 
 ## Business problem
 Local shops pay agency ₹5000 for audit. The original business claims are supplied assumptions, not independently validated market statistics.
